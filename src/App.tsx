@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { CSSProperties, FormEvent, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   BookOpenText,
@@ -14,9 +14,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-const videoUrl =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260314_131748_f2ca2a28-fed7-44c8-b9a9-bd9acdd5ec31.mp4";
+import Lightfall from "@/components/Lightfall";
 
 type ExploreMode = "essay" | "paragraph" | "random";
 
@@ -38,6 +36,9 @@ type StreamEvent = {
   stageId?: string;
   title?: string;
 };
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 
 type GenerationStage = {
   id: string;
@@ -140,6 +141,36 @@ const defaultSettings: StudioSettings = {
   tone: "Nuanced GP",
   caseStudyRegion: "Singapore + Global",
 };
+
+function SiteNav({ active }: { active?: "home" | "architecture" }) {
+  return (
+    <nav className="linear-nav">
+      <a href="/" className="linear-logo" aria-label="GPS home">
+        <span className="linear-logo-mark">GPS</span>
+        <span>
+          GPS<sup>®</sup>
+        </span>
+      </a>
+
+      <div className="linear-nav-links">
+        <a href="/studio">Studio</a>
+        <a
+          className={active === "architecture" ? "is-active" : ""}
+          href="/architecture"
+        >
+          Architecture
+        </a>
+      </div>
+
+      <Button asChild variant="glass" size="pill">
+        <a href="/studio">
+          Open Studio
+          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </a>
+      </Button>
+    </nav>
+  );
+}
 
 function renderInlineMarkdown(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
@@ -244,6 +275,21 @@ function createFallbackAnnotations(paragraph: string): ParagraphAnnotation[] {
   return annotations.slice(0, 6);
 }
 
+function extractJsonStringField(raw: string, field: string) {
+  const pattern = new RegExp(`"${field}"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"`, "s");
+  const match = raw.match(pattern);
+
+  if (!match) {
+    return "";
+  }
+
+  try {
+    return JSON.parse(`"${match[1]}"`) as string;
+  } catch {
+    return match[1].replace(/\\"/g, '"').replace(/\\n/g, "\n");
+  }
+}
+
 function parseParagraphRefinement(raw: string): ParagraphRefinement {
   const cleaned = raw
     .trim()
@@ -285,9 +331,12 @@ function parseParagraphRefinement(raw: string): ParagraphRefinement {
         : createFallbackAnnotations(paragraph),
     };
   } catch {
+    const extractedParagraph = extractJsonStringField(cleaned, "paragraph").trim();
+    const paragraph = extractedParagraph || cleaned;
+
     return {
-      paragraph: cleaned,
-      annotations: createFallbackAnnotations(cleaned),
+      paragraph,
+      annotations: createFallbackAnnotations(paragraph),
     };
   }
 }
@@ -419,103 +468,245 @@ function MarkdownEssay({ content }: { content: string }) {
 }
 
 function LandingPage() {
+  const previewRows = [
+    ["GP-204", "Plan three claims for social media regulation", "In progress"],
+    ["GP-118", "Refine paragraph with consequence-led examples", "Review"],
+    ["GP-077", "Source media case studies from recent news", "Done"],
+  ];
+  const generatedEssayLines = [
+    "Introduction frames the question as a tension between civic safety and expressive freedom.",
+    "Body Paragraph 1 evaluates misinformation through public trust and electoral integrity.",
+    "Body Paragraph 2 weighs privacy harms against platform accountability.",
+    "Rebuttal tests censorship risk before returning to a bounded regulatory stance.",
+    "Supervisor pass polishes the final essay for flow, nuance, and adaptable GP voice.",
+  ];
+
   return (
-    <main className="relative min-h-screen overflow-hidden bg-background text-foreground">
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="absolute inset-0 z-0 h-full w-full object-cover"
-      >
-        <source src={videoUrl} type="video/mp4" />
-      </video>
+    <main className="linear-page min-h-screen text-[#f7f8f8]">
+      <SiteNav active="home" />
 
-      <nav className="relative z-10 mx-auto flex max-w-7xl flex-row items-center justify-between px-8 py-6">
-        <a
-          href="/"
-          className="font-display text-3xl font-normal tracking-[0px] text-foreground"
-          aria-label="Velorah home"
-        >
-          Velorah<sup className="text-xs">®</sup>
-        </a>
-
-        <div className="hidden items-center gap-8 md:flex">
-          {["Home", "Studio", "About", "Journal", "Reach Us"].map((item) => (
-            <a
-              key={item}
-              href={item === "Studio" ? "/studio" : "#"}
-              className={`text-sm transition-colors hover:text-foreground ${
-                item === "Home" ? "text-foreground" : "text-white/68"
-              }`}
-            >
-              {item}
-            </a>
-          ))}
+      <section className="linear-hero">
+        <div className="hero-ferrofluid" aria-hidden="true">
+          <Lightfall
+            backgroundColor="#08090a"
+            backgroundGlow={0.34}
+            className="hero-lightfall"
+            colors={["#e4f222", "#5e6ad2", "#02b8cc"]}
+            density={0.96}
+            dpr={1}
+            glow={1.08}
+            mixBlendMode="screen"
+            mouseInteraction
+            mouseRadius={0.72}
+            mouseStrength={0.5}
+            opacity={0.72}
+            speed={0.42}
+            streakCount={7}
+            streakLength={1.55}
+            streakWidth={0.92}
+            twinkle={0.72}
+            zoom={3.4}
+          />
+        </div>
+        <div className="linear-hero-copy">
+          <a href="/studio" className="linear-announcement">
+            <span />
+            Agentic GP writing studio is live
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+          <h1>Command the argument before the essay begins.</h1>
+          <p>
+            GPS helps Singapore General Paper students plan defensible
+            essays, refine paragraphs, and source current case studies inside a
+            compact AI writing cockpit.
+          </p>
+          <div className="linear-hero-actions">
+            <Button asChild size="hero">
+              <a href="/studio">
+                Launch Writing Studio
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </Button>
+            <span className="linear-meta">DEEPSEEK / LANGGRAPH / DDG</span>
+          </div>
         </div>
 
-        <Button asChild variant="glass" size="pill" className="text-sm">
-          <a href="/studio">
-            Open Studio
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </a>
-        </Button>
-      </nav>
+        <div className="product-preview-card" aria-label="GPS product preview">
+          <div className="product-preview-topbar">
+            <div>
+              <span className="preview-kicker">VEL-026</span>
+              <h2>Argument Pipeline</h2>
+            </div>
+            <span className="status-pill is-live">
+              <span />
+              Live
+            </span>
+          </div>
+          <div className="preview-grid">
+            <section className="preview-panel">
+              <p className="preview-label">Explore</p>
+              {exploreModes.map((item) => (
+                <div className="preview-nav-row" key={item.id}>
+                  <item.icon className="h-4 w-4" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </div>
+              ))}
+            </section>
+            <section className="preview-panel preview-main">
+              <div className="preview-input">
+                To what extent should governments regulate social media?
+              </div>
+              <div className="preview-rows">
+                {previewRows.map(([id, title, status]) => (
+                  <article className="issue-row" key={id}>
+                    <span className="issue-id">{id}</span>
+                    <strong>{title}</strong>
+                    <span className="status-pill">
+                      <span />
+                      {status}
+                    </span>
+                  </article>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
 
-      <section className="relative z-10 flex min-h-[calc(100vh-96px)] flex-col items-center justify-center px-6 py-[90px] pb-24 pt-24 text-center sm:pb-32 md:pt-32">
-        <h1
-          className="animate-fade-rise max-w-7xl font-display text-5xl font-normal leading-[0.95] tracking-[0px] text-foreground sm:text-7xl md:text-8xl"
-          style={{ fontFamily: "'Instrument Serif', serif" }}
-        >
-          Master the argument{" "}
-          <em className="not-italic text-muted-foreground">
-            before the essay begins.
-          </em>
-        </h1>
+        <section className="generation-scroll-section" aria-label="Essay generation preview">
+          <div className="generation-scroll-copy">
+            <span className="preview-kicker">SCROLL / GENERATE</span>
+            <h2>Watch the essay assemble as the argument moves.</h2>
+            <p>
+              Each stage sharpens a different layer: stance, case studies,
+              rebuttal, and final voice.
+            </p>
+          </div>
+          <div className="generation-terminal">
+            <div className="generation-terminal-bar">
+              <span className="status-pill is-live">
+                <span />
+                Streaming
+              </span>
+              <span className="issue-id">VEL-GEN-144</span>
+            </div>
+            <div className="generation-lines">
+              {generatedEssayLines.map((line, index) => (
+                <p
+                  className="generation-line"
+                  key={line}
+                  style={{ "--line-index": index } as CSSProperties}
+                >
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  {line}
+                </p>
+              ))}
+            </div>
+          </div>
+        </section>
 
-        <p className="animate-fade-rise-delay mt-8 max-w-2xl text-base leading-relaxed text-white/76 sm:text-lg">
-          Velorah helps Singapore General Paper students sharpen ideas, build
-          balanced arguments, and turn complex questions into clear, convincing
-          essays.
-        </p>
+        <div className="linear-logo-strip" aria-label="Feature coverage">
+          <span>Essay planning</span>
+          <span>Paragraph synthesis</span>
+          <span>Live examples</span>
+          <span>Supervisor pass</span>
+        </div>
 
-        <Button
-          asChild
-          variant="glass"
-          size="hero"
-          className="animate-fade-rise-delay-2 mt-12 cursor-pointer"
-        >
-          <a href="/studio">
-            Launch Writing Studio
-            <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
-          </a>
-        </Button>
-
-        <div className="mt-16 grid w-full max-w-6xl grid-cols-1 gap-4 text-left sm:grid-cols-3">
+        <div className="linear-feature-grid">
           {landingCards.map((feature) => {
             const Icon = feature.icon;
 
             return (
-              <article
-                key={feature.title}
-                className="feature-card min-h-[178px] rounded-lg px-5 py-5"
-              >
-                <div className="relative z-10 mb-7 flex h-10 w-10 items-center justify-center rounded-full bg-foreground/12 text-foreground">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h2
-                  className="relative z-10 font-display text-2xl font-normal tracking-[0px] text-foreground"
-                  style={{ fontFamily: "'Instrument Serif', serif" }}
-                >
-                  {feature.title}
-                </h2>
-                <p className="relative z-10 mt-3 text-sm font-medium leading-6 text-white/82">
-                  {feature.body}
-                </p>
+              <article key={feature.title} className="linear-feature-card">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                <h2>{feature.title}</h2>
+                <p>{feature.body}</p>
               </article>
             );
           })}
         </div>
+      </section>
+    </main>
+  );
+}
+
+function ArchitecturePage() {
+  const architectureSteps = [
+    {
+      id: "01",
+      title: "Student intent enters the studio",
+      body: "A student starts with a GP question, a rough paragraph, or a broad theme. GPS turns that small input into a structured writing task instead of asking the student to already know what a good essay plan looks like.",
+    },
+    {
+      id: "02",
+      title: "The backend chooses the right writing workflow",
+      body: "Essay generation uses a LangGraph pipeline with separate planning, paragraph, rebuttal, conclusion, and supervisor stages. Paragraph refinement uses a focused DeepSeek prompt with annotation output. Random Paragraph searches recent DuckDuckGo sources before synthesis.",
+    },
+    {
+      id: "03",
+      title: "DeepSeek drafts with GP constraints",
+      body: "The model is not asked to simply write more. It is constrained to use topic sentences, personal voice, case-study consequences, rebuttal logic, and a final supervisor pass so students see how argument quality is assembled.",
+    },
+    {
+      id: "04",
+      title: "The interface teaches the process",
+      body: "Intermediate agent outputs, hover notes, streaming status, and source citations help the student inspect how a paragraph or essay improved instead of treating the AI answer as a black box.",
+    },
+  ];
+
+  return (
+    <main className="linear-page min-h-screen text-[#f7f8f8]">
+      <SiteNav active="architecture" />
+
+      <section className="architecture-page">
+        <div className="architecture-hero">
+          <span className="preview-kicker">GPS / GP SKILL</span>
+          <h1>Planning assistance for students who want agency before tuition.</h1>
+          <p>
+            GPS exists to help General Paper students practise the moves that
+            usually happen inside expensive consultation sessions: clarifying a
+            stand, finding relevant examples, building paragraph logic, and
+            revising with a mature voice.
+          </p>
+        </div>
+
+        <section className="architecture-card architecture-intent">
+          <div>
+            <span className="preview-kicker">INTENT</span>
+            <h2>Not a shortcut. A thinking scaffold.</h2>
+          </div>
+          <p>
+            The project is designed for students who may not have access to
+            regular tuition, but still need feedback-like guidance. GPS gives
+            them a place to test ideas, generate essay plans, study paragraph
+            structure, and adapt current examples for future prompts. The aim is
+            to make good GP thinking more inspectable, repeatable, and less
+            dependent on paid one-to-one help.
+          </p>
+        </section>
+
+        <section className="architecture-grid">
+          {architectureSteps.map((step) => (
+            <article className="architecture-step" key={step.id}>
+              <span className="issue-id">{step.id}</span>
+              <h2>{step.title}</h2>
+              <p>{step.body}</p>
+            </article>
+          ))}
+        </section>
+
+        <section className="architecture-card">
+          <div>
+            <span className="preview-kicker">SYSTEM FLOW</span>
+            <h2>How a request moves through GPS</h2>
+          </div>
+          <div className="architecture-flow">
+            <span>Prompt</span>
+            <span>Mode router</span>
+            <span>LangGraph / DeepSeek / DuckDuckGo</span>
+            <span>Supervisor or annotation pass</span>
+            <span>Student-facing output</span>
+          </div>
+        </section>
       </section>
     </main>
   );
@@ -607,7 +798,7 @@ function StudioPage() {
     setGenerationStages([]);
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/generate/stream", {
+      const response = await fetch(`${API_BASE_URL}/api/generate/stream`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -721,6 +912,13 @@ function StudioPage() {
         }
       }
     } catch (caughtError) {
+      if (caughtError instanceof TypeError) {
+        setError(
+          `Unable to reach the GPS backend at ${API_BASE_URL}. Start it with: npm run dev:api`,
+        );
+        return;
+      }
+
       setError(
         caughtError instanceof Error
           ? caughtError.message
@@ -738,7 +936,7 @@ function StudioPage() {
           href="/"
           className="mb-8 block font-display text-3xl tracking-[0px] text-white"
         >
-          Velorah<sup className="text-xs">®</sup>
+          GPS<sup className="text-xs">®</sup>
         </a>
 
         <p className="mb-3 px-3 text-xs font-medium uppercase tracking-[0.14em] text-white/42">
@@ -858,12 +1056,12 @@ function StudioPage() {
               ) : null}
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/54">
+                <div className="ai-settings-pill">
                   <Settings2 className="h-4 w-4" aria-hidden="true" />
                   {settings.tone} · {settings.caseStudyRegion}
                 </div>
                 <Button
-                  className="rounded-full bg-white px-6 py-2.5 text-sm text-black hover:bg-white/90"
+                  className="px-5"
                   disabled={isGenerating || !canGenerate}
                   type="submit"
                 >
@@ -1098,6 +1296,7 @@ function App() {
   const [path, setPath] = useState(window.location.pathname);
 
   useEffect(() => {
+    document.title = "GPS - GP Skill";
     const updatePath = () => setPath(window.location.pathname);
 
     window.addEventListener("popstate", updatePath);
@@ -1106,6 +1305,10 @@ function App() {
 
   if (path === "/studio") {
     return <StudioPage />;
+  }
+
+  if (path === "/architecture") {
+    return <ArchitecturePage />;
   }
 
   return <LandingPage />;

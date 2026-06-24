@@ -4,17 +4,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5e6ad2]/70 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        glass: "liquid-glass text-foreground hover:scale-[1.03]",
+        default: "bg-[#e4f222] text-[#030404] shadow-[0_5px_2px_rgba(0,0,0,0.01),0_3px_2px_rgba(0,0,0,0.04),0_1px_1px_rgba(0,0,0,0.07),0_0_1px_rgba(0,0,0,0.08)] hover:bg-[#f0fb4f]",
+        glass: "border border-[#f7f8f8] bg-transparent text-[#f7f8f8] hover:bg-[#f7f8f8]/5",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        pill: "rounded-full px-6 py-2.5",
-        hero: "rounded-full px-14 py-5 text-base",
+        default: "h-9 px-4 py-2",
+        pill: "rounded-full px-4 py-1.5",
+        hero: "h-10 rounded-md px-5 py-2 text-sm",
       },
     },
     defaultVariants: {

@@ -22,7 +22,7 @@ from langgraph.graph import StateGraph
 
 load_dotenv()
 
-app = FastAPI(title="Velorah Writing Service API")
+app = FastAPI(title="GPS Writing Service API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -62,58 +62,66 @@ class WritingAgent:
 
 PLANNER_AGENT = WritingAgent(
     name="Essay Planner",
-    role="Plans the essay before drafting begins.",
-    max_tokens=1200,
+    role="Plans the response before drafting begins.",
+    max_tokens=3500,
     instructions=(
-        "Create a writing plan for a GP essay. Decide whether the essay should use "
+        "Create a writing plan for a GP essay. Decide whether the response should use "
         "three supporting arguments and one opposing argument, or three opposing "
         "arguments and one supporting argument, depending on the stronger stance. "
         "Return clean Markdown with: thesis, stance, paragraph sequence, key case "
-        "studies, and context each paragraph writer must preserve."
+        "studies, and context each paragraph writer must preserve. Plan for a personal "
+        "argumentative voice using first-person judgement where natural."
     ),
 )
 
 INTRO_AGENT = WritingAgent(
     name="Introduction Agent",
     role="Writes the introduction and thesis.",
-    max_tokens=800,
+    max_tokens=3000,
     instructions=(
         "Write only the introduction. Frame the question, define the key tension, "
-        "and state a clear thesis. Use formal, elegant GP style."
+        "and state a clear thesis. Use formal, elegant GP style. Prefer a grounded "
+        "first-person argumentative voice such as 'I argue' or 'I believe' where "
+        "natural. Do not use impersonal meta-commentary about the composition itself."
     ),
 )
 
 BODY_AGENT = WritingAgent(
     name="Body Paragraph Agent",
     role="Writes one body paragraph from the plan.",
-    max_tokens=1000,
+    max_tokens=3500,
     instructions=(
         "Write only the assigned body paragraph. Start with exactly one clear topic "
         "sentence. Use at most two case studies. Most of the paragraph must be personal "
         "voice: evaluation, judgement, and reasoning that interprets the examples and "
-        "brings them back to the essay's argument. Do not write other paragraphs."
+        "brings them back to the central argument. Use first-person judgement where "
+        "natural, but keep it formal. Do not write other paragraphs."
     ),
 )
 
 REBUTTAL_AGENT = WritingAgent(
     name="Rebuttal Agent",
     role="Writes the opposing argument and response.",
-    max_tokens=1000,
+    max_tokens=3500,
     instructions=(
         "Write only Rebuttal 1. Start with exactly one clear topic sentence that "
         "presents the strongest opposing view. Use at most two case studies. Most of "
         "the paragraph must be personal voice: evaluation, judgement, and reasoning "
-        "showing why the opposing view matters but does not overturn the main stand."
+        "showing why the opposing view matters but does not overturn the main stand. "
+        "Use first-person judgement where natural, but keep it formal."
     ),
 )
 
 CONCLUSION_AGENT = WritingAgent(
     name="Conclusion Agent",
     role="Writes the concluding judgement.",
-    max_tokens=700,
+    max_tokens=2500,
     instructions=(
-        "Write only the conclusion. Weigh the argument, reaffirm the final stand, "
-        "and end with a mature memorable closing sentence."
+        "Write only the conclusion. Keep it around half the length of a body paragraph. "
+        "Do not introduce or develop case studies, examples, or new evidence. Weigh the "
+        "argument, reaffirm the final stand, and end with a mature memorable closing "
+        "sentence. Use a grounded first-person voice such as 'I have shown' or 'I have "
+        "argued' where natural."
     ),
 )
 
@@ -126,6 +134,10 @@ SUPERVISOR_AGENT = WritingAgent(
         "flow, logical consistency, GP elegance, accurate case-study links, and a "
         "single sustained stance. Preserve exactly this structure: Introduction, Body "
         "Paragraph 1, Body Paragraph 2, Body Paragraph 3, Rebuttal 1, Conclusion. "
+        "Keep the conclusion around half the length of a body paragraph and do not add "
+        "case studies, examples, or new evidence there. Use first-person argumentative "
+        "phrasing where natural, such as 'I argue' and 'I have shown'. Avoid impersonal "
+        "meta-commentary about the composition itself. "
         "Output only the polished essay in clean Markdown. Do not include a writing "
         "plan, notes, process commentary, or agent names."
     ),
@@ -145,7 +157,7 @@ class EssayState(TypedDict, total=False):
 
 def shared_style_prompt(settings: StudioSettings) -> str:
     return (
-        "You are Velorah, a Singapore General Paper writing coach for pre-university "
+        "You are GPS, a Singapore General Paper writing coach for pre-university "
         "students. Produce accurate, original, exam-ready help. Do not invent precise "
         "statistics. When using examples, name plausible case studies and explain their "
         "relevance. Keep the voice mature, balanced, and adaptable for student essays. "
@@ -175,13 +187,18 @@ def system_prompt_for(mode: str, settings: StudioSettings) -> str:
             "\n# Conclusion"
             "\n\nContent rules:"
             "\n- Take a clear, defensible stand in the introduction."
+            "\n- Use grounded first-person argumentative phrasing where natural, such as "
+            "'I argue', 'I believe', 'I have shown', or 'I have argued'."
+            "\n- Do not use impersonal meta-commentary about the composition itself."
             "\n- Each body paragraph and the rebuttal must begin with one clear topic sentence."
             "\n- Each body paragraph and the rebuttal may use a maximum of two case studies."
             "\n- Case studies must be explained through consequence and relevance, not merely named."
             "\n- Most of each body paragraph and rebuttal should be personal voice: evaluation, "
             "judgement, and reasoning that brings the examples back to the argument."
             "\n- The rebuttal should present the strongest opposing view, then evaluate why it "
-            "does not overturn the essay's stand."
+            "does not overturn the central stand."
+            "\n- The conclusion must be around half the length of a body paragraph and must "
+            "not introduce or develop case studies, examples, or new evidence."
             "\n- Avoid listing. Write coherent, polished essay paragraphs."
             "\n- Do not add a writing plan, notes, agent labels, or extra sections."
         )
@@ -336,12 +353,13 @@ async def generate_agentic_essay(
         api_key,
         settings,
         PLANNER_AGENT,
-        (
-            f"Essay question:\n{question}\n\n"
-            "Plan the essay paragraph by paragraph. The essay must have either "
-            "three supporting arguments and one opposing argument, or three opposing "
-            "arguments and one supporting argument. Choose the arrangement that best "
-            "serves a clear, defensible stance."
+            (
+                f"Essay question:\n{question}\n\n"
+                "Plan the response paragraph by paragraph. It must have either "
+                "three supporting arguments and one opposing argument, or three opposing "
+                "arguments and one supporting argument. Choose the arrangement that best "
+                "serves a clear, defensible stance. Plan a concise conclusion that has "
+                "no new examples and uses grounded first-person judgement."
         ),
     )
 
@@ -367,7 +385,9 @@ async def generate_agentic_essay(
                 f"Introduction:\n{intro}\n\n"
                 f"Previous body paragraphs:\n{previous_context or 'None yet.'}\n\n"
                 f"Write body paragraph {paragraph_number} only. Follow the planned "
-                "argument order and preserve the essay's stance."
+                "argument order and preserve the central stance. Use first-person "
+                "judgement where natural. Do not use impersonal meta-commentary about "
+                "the composition itself."
             ),
         )
         body_paragraphs.append(body_paragraph)
@@ -381,7 +401,11 @@ async def generate_agentic_essay(
             f"Essay question:\n{question}\n\n"
             f"Writing plan:\n{plan}\n\n"
             f"Introduction:\n{intro}\n\n"
-            f"Body paragraphs:\n{chr(10).join(body_paragraphs)}"
+            f"Body paragraphs:\n{chr(10).join(body_paragraphs)}\n\n"
+            "Write a short conclusion only. Keep it around half the length of a body "
+            "paragraph. Do not add case studies, examples, or new evidence. Use a "
+            "grounded first-person phrase such as 'I have shown' or 'I have argued' "
+            "where natural."
         ),
     )
 
@@ -397,7 +421,10 @@ async def generate_agentic_essay(
             f"Writing plan:\n{plan}\n\n"
             f"Agent draft:\n{draft}\n\n"
             "Supervise the entire essay. Ensure context is consistent across paragraphs, "
-            "the argument order is clear, and the final output is polished Markdown."
+            "the argument order is clear, and the final output is polished Markdown. "
+            "Use first-person argumentative phrasing where natural. Do not use impersonal "
+            "meta-commentary about the composition itself. Keep the conclusion short "
+            "and free of new examples."
         ),
     )
 
@@ -652,11 +679,12 @@ async def stream_agentic_essay(
             PLANNER_AGENT,
             (
                 f"Essay question:\n{state['question']}\n\n"
-                "Plan exactly this essay structure: Introduction, Body Paragraph 1, "
+                "Plan exactly this response structure: Introduction, Body Paragraph 1, "
                 "Body Paragraph 2, Body Paragraph 3, Rebuttal 1, Conclusion. Establish "
                 "a clear thesis, assign one main argument to each body paragraph, define "
                 "the strongest opposing view for the rebuttal, and suggest no more than "
-                "two case studies per body paragraph or rebuttal."
+                "two case studies per body paragraph or rebuttal. Plan the conclusion as "
+                "a short personal judgement with no new examples."
             ),
         )
         return {"plan": output}
@@ -693,7 +721,9 @@ async def stream_agentic_essay(
                 f"Previous body paragraphs:\n{previous or 'None yet.'}\n\n"
                 f"Write Body Paragraph {paragraph_number} only. Start with one topic "
                 "sentence. Use at most two case studies. Make most of the paragraph "
-                "personal voice: evaluation, judgement, and argument."
+                "personal voice: evaluation, judgement, and argument. Use first-person "
+                "judgement where natural. Do not use impersonal meta-commentary about "
+                "the composition itself."
             ),
         )
         return {f"body_{paragraph_number}": output}
@@ -720,7 +750,7 @@ async def stream_agentic_essay(
                 f"Body Paragraphs:\n{state['body_1']}\n\n{state['body_2']}\n\n{state['body_3']}\n\n"
                 "Write Rebuttal 1 only. Start with one topic sentence. Use at most two "
                 "case studies. Evaluate the opposing view in a personal, mature voice "
-                "before returning to the thesis."
+                "before returning to the thesis. Use first-person judgement where natural."
             ),
         )
         return {"rebuttal": output}
@@ -735,7 +765,11 @@ async def stream_agentic_essay(
                 f"Essay question:\n{state['question']}\n\n"
                 f"Writing plan:\n{state['plan']}\n\n"
                 f"Draft so far:\n{state['introduction']}\n\n{state['body_1']}\n\n"
-                f"{state['body_2']}\n\n{state['body_3']}\n\n{state['rebuttal']}"
+                f"{state['body_2']}\n\n{state['body_3']}\n\n{state['rebuttal']}\n\n"
+                "Write a short conclusion only. Keep it around half the length of a body "
+                "paragraph. Do not add case studies, examples, or new evidence. Use a "
+                "grounded first-person phrase such as 'I have shown' or 'I have argued' "
+                "where natural. Avoid impersonal meta-commentary about the composition itself."
             ),
         )
         return {"conclusion": output}
@@ -830,8 +864,12 @@ async def stream_agentic_essay(
         "# Introduction, # Body Paragraph 1, # Body Paragraph 2, # Body Paragraph 3, "
         "# Rebuttal 1, # Conclusion. Ensure every body paragraph and the rebuttal starts "
         "with a topic sentence, uses at most two case studies, and relies mainly on "
-        "personal voice to evaluate examples and advance the argument. Output only the "
-        "final essay."
+        "personal voice to evaluate examples and advance the argument. Use first-person "
+        "argumentative phrasing where natural, such as 'I argue' and 'I have shown'. "
+        "Avoid impersonal meta-commentary about the composition itself. Keep the "
+        "conclusion around half the length of a body paragraph and do not add case "
+        "studies, examples, or new evidence there. "
+        "Output only the final essay."
     )
     supervisor_system = (
         shared_style_prompt(settings)
@@ -925,7 +963,7 @@ def features():
 
 @app.post("/api/generate")
 async def generate(request: GenerateRequest):
-    api_key = os.getenv("DEEPSEEK_API_KEY")
+    api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
 
     if not api_key:
         raise HTTPException(
@@ -950,7 +988,7 @@ async def generate(request: GenerateRequest):
 
 @app.post("/api/generate/stream")
 async def generate_stream(request: GenerateRequest):
-    api_key = os.getenv("DEEPSEEK_API_KEY")
+    api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
 
     if not api_key:
         raise HTTPException(
